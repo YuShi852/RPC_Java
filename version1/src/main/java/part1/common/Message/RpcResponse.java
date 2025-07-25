@@ -16,9 +16,9 @@ public class RpcResponse implements Serializable {
     //状态信息
     private int code;
     private String message;
-    //具体数据
+    // 具体数据
     private Object data;
-    //构造成功信息
+    // 构造成功信息
     public static RpcResponse sussess(Object data){
         return RpcResponse.builder().code(200).data(data).build();
     }

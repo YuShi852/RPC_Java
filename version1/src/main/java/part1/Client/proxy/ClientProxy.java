@@ -21,20 +21,26 @@ public class ClientProxy implements InvocationHandler {
     private String host;
     private int port;
 
-    //jdk动态代理，每一次代理对象调用方法，都会经过此方法增强（反射获取request对象，socket发送到服务端）
+    // jdk 动态代理，每一次代理对象调用方法，都会经过此方法增强（反射获取request对象，socket发送到服务器）
+    // 核心逻辑，用于封装请求并处理服务端响应
     @Override
     public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
-        //构建request
-        RpcRequest request=RpcRequest.builder()
+        // 构建request
+        RpcRequest request = RpcRequest.builder()
                 .interfaceName(method.getDeclaringClass().getName())
                 .methodName(method.getName())
                 .params(args).paramsType(method.getParameterTypes()).build();
-        //IOClient.sendRequest 和服务端进行数据传输
-        RpcResponse response= IOClient.sendRequest(host,port,request);
+        // IOClient.sendRequest 和服务端进行数据传输
+        RpcResponse response = IOClient.sendRequest(host, port, request);
+        // 获取服务端返回的结果，并返回给调用者
         return response.getData();
     }
-     public <T>T getProxy(Class<T> clazz){
+    // 动态生成一个实现指定接口的代理对象
+    public <T>T getProxy(Class<T> clazz) {
+        // 使用 Proxy.newProxyInstance 方法动态创建一个代理对象，传入类加载器、需要代理的接口和调用处理程序
         Object o = Proxy.newProxyInstance(clazz.getClassLoader(), new Class[]{clazz}, this);
         return (T)o;
     }
+
+
 }
