@@ -41,7 +41,7 @@ public class ThreadPoolRPCRPCServer implements RpcServer {
     public void start(int port) {
         System.out.println("服务端启动了");
         try {
-            ServerSocket serverSocket=new ServerSocket();
+            ServerSocket serverSocket=new ServerSocket(port);
             while (true){
                 Socket socket= serverSocket.accept();
                 threadPool.execute(new WorkThread(socket,serviceProvider));

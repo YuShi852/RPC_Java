@@ -19,7 +19,8 @@ import java.net.Socket;
  * @create 2024/2/14 17:39
  */
 @AllArgsConstructor
-public class WorkThread implements Runnable{// 实现Runnable接口使得WorkThread类能够在多线程环境上
+public class WorkThread implements Runnable{
+    // 实现Runnable接口使得WorkThread类能够在多线程环境上接受来自客户端的请求，调用本地服务，并将服务结果返回给客户端
     private Socket socket; // 建立网络连接
     private ServiceProvider serviceProvide; // 本地服务注册中心
     @Override
@@ -32,7 +33,7 @@ public class WorkThread implements Runnable{// 实现Runnable接口使得WorkThr
             // 读取客户端传过来的request
             RpcRequest rpcRequest = (RpcRequest) ois.readObject();
             // 反射调用服务方法获取返回值
-            RpcResponse rpcResponse=getResponse(rpcRequest);
+            RpcResponse rpcResponse = getResponse(rpcRequest);
             // 向客户端写入response
             oos.writeObject(rpcResponse);
             oos.flush();

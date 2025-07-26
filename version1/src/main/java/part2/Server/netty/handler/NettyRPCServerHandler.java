@@ -22,7 +22,7 @@ public class NettyRPCServerHandler extends SimpleChannelInboundHandler<RpcReques
     private ServiceProvider serviceProvider;
     @Override
     protected void channelRead0(ChannelHandlerContext ctx, RpcRequest request) throws Exception {
-        //接收request，读取并调用服务
+        // 接收request，读取并调用服务
         RpcResponse response = getResponse(request);
         ctx.writeAndFlush(response);
         ctx.close();
@@ -38,7 +38,7 @@ public class NettyRPCServerHandler extends SimpleChannelInboundHandler<RpcReques
         //得到服务端相应服务实现类
         Object service = serviceProvider.getService(interfaceName);
         //反射调用方法
-        Method method=null;
+        Method method = null;
         try {
             method= service.getClass().getMethod(rpcRequest.getMethodName(), rpcRequest.getParamsType());
             Object invoke=method.invoke(service,rpcRequest.getParams());
