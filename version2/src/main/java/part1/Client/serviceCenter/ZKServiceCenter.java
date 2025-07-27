@@ -4,7 +4,8 @@ import org.apache.curator.RetryPolicy;
 import org.apache.curator.framework.CuratorFramework;
 import org.apache.curator.framework.CuratorFrameworkFactory;
 import org.apache.curator.retry.ExponentialBackoffRetry;
-import part3.Client.serviceCenter.ServiceCenter;
+import part1.Client.cache.serviceCache;
+import part1.Client.serviceCenter.ZkWatcher.watchZK;
 
 import java.net.InetSocketAddress;
 import java.util.List;
@@ -20,9 +21,11 @@ public class ZKServiceCenter implements ServiceCenter {
     private CuratorFramework client;
     // zookeeper 根路径节点
     private static final String ROOT_PATH = "MyRPC";
+    // serviceCache
+    private serviceCache cache;
 
     // 负责zookeeper客户端的初始化，并与zookeeper服务端进行连接
-    public ZKServiceCenter(){
+    public ZKServiceCenter() throws InterruptedException{
         // 指数时间重试 初始重试间隔为1000ms，最大重试次数为3
         RetryPolicy policy = new ExponentialBackoffRetry(1000,3);
         // zookeeper的地址固定，不管是服务提供者还是，消费者都要与之建立连接
@@ -33,16 +36,26 @@ public class ZKServiceCenter implements ServiceCenter {
         this.client = CuratorFrameworkFactory.builder().connectString("127.0.0.1:2181")
                 .sessionTimeoutMs(40000).retryPolicy(policy).namespace(ROOT_PATH).build();
         this.client.start();
-        System.out.println("zookeeper 连接成功");
+        System.out.println("zookeeper连接成功");
+        // 初始化缓存
+        this.cache = new serviceCache();
+        // 加入zookeeper事件监听器
+        watchZK watcher = new watchZK(client, cache);
+        // 监听启动
+        watcher.watchToUpdate(ROOT_PATH);
     }
     // 根据服务名（接口名）返回地址
     @Override
     public InetSocketAddress serviceDiscovery(String serviceName) {
         try{
-            // 获取服务名对应路径下的所有子节点，子节点通常保存服务实例的地址(ip:port 格式)
-            List<String> strings = client.getChildren().forPath("/" + serviceName);
+            // 先从本地缓存找
+            List<String> serviceList = cache.getServiceFromCache(serviceName);
+            // 如果找不到再去zookeeper找
+            if(serviceList == null){
+                serviceList = client.getChildren().forPath("/" + serviceName);
+            }
             // 这里默认用的第一个，后面加负载均衡
-            String string = strings.get(0);
+            String string = serviceList.get(0);
             // 将子节点字符串(ip:port 格式)解析为InetSocketAddress,便于客户端进行通信
             return parseAddress(string);
         } catch (Exception e) {

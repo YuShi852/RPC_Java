@@ -1,8 +1,8 @@
 package part1.Client.rpcClient.impl;
 
-import part3.Client.rpcClient.RpcClient;
-import part3.common.Message.RpcRequest;
-import part3.common.Message.RpcResponse;
+import part1.Client.rpcClient.RpcClient;
+import part1.common.Message.RpcRequest;
+import part1.common.Message.RpcResponse;
 
 import java.io.IOException;
 import java.io.ObjectInputStream;
