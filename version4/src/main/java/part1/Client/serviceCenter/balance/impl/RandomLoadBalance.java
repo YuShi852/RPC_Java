@@ -1,0 +1,33 @@
+package part1.Client.serviceCenter.balance.impl;
+
+
+import part1.Client.serviceCenter.balance.LoadBalance;
+
+import java.util.List;
+import java.util.Random;
+
+/**
+ * @title: RandomLoadBalance 随机 负载均衡
+ * @Author Yushi852
+ * @Date: 2025/7/28 13:33
+ * @Version 1.0
+ */
+public class RandomLoadBalance implements LoadBalance {
+    @Override
+    public String balance(List<String> addressList) {
+        Random random = new Random();
+        int choose = random.nextInt(addressList.size());
+        System.out.println("负载均衡选择了" + choose + "服务器");
+        return null;
+    }
+
+    @Override
+    public void addNode(String node) {
+
+    }
+
+    @Override
+    public void delNode(String node) {
+
+    }
+}
