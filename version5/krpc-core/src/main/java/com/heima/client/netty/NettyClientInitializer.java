@@ -7,7 +7,10 @@ import common.serializer.myserializer.Serializer;
 import io.netty.channel.ChannelInitializer;
 import io.netty.channel.ChannelPipeline;
 import io.netty.channel.socket.SocketChannel;
+import io.netty.handler.timeout.IdleStateHandler;
 import lombok.extern.slf4j.Slf4j;
+
+import java.util.concurrent.TimeUnit;
 
 
 /**
@@ -17,6 +20,7 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 public class NettyClientInitializer extends ChannelInitializer<SocketChannel> {
+    public NettyClientInitializer(){}
     @Override
     protected void initChannel(SocketChannel ch) throws Exception {
         ChannelPipeline pipeline = ch.pipeline();
@@ -27,7 +31,10 @@ public class NettyClientInitializer extends ChannelInitializer<SocketChannel> {
             pipeline.addLast(new MyEncoder(Serializer.getSerializerByCode(3)));
             pipeline.addLast(new MyDecoder());
             pipeline.addLast(new NettyClientHandler());
-
+            pipeline.addLast(new MDCChannelHandler());
+            // 客户端只关注写事件，如果超过8秒没有发送数据，则发送心跳包
+            pipeline.addLast(new IdleStateHandler(0, 8, 0, TimeUnit.SECONDS));
+            pipeline.addLast(new HeartbeatHandler());
             log.info("Netty client pipeline initialized with serializer type: {}",Serializer.getSerializerByCode(3).toString());
         } catch (Exception e) {
             log.error("Error initializing Netty client pipeline", e);

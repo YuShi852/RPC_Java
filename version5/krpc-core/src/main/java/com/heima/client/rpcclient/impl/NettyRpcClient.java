@@ -1,9 +1,11 @@
 package com.heima.client.rpcclient.impl;
 
+import com.heima.client.netty.MDCChannelHandler;
 import com.heima.client.netty.NettyClientInitializer;
 import com.heima.client.rpcclient.RpcClient;
 import common.message.RpcRequest;
 import common.message.RpcResponse;
+import common.trace.TraceContext;
 import io.netty.bootstrap.Bootstrap;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelFuture;
@@ -15,11 +17,14 @@ import lombok.extern.slf4j.Slf4j;
 
 
 import java.net.InetSocketAddress;
+import java.util.Map;
 
 /**
- * @author wxx
- * @version 1.0
- * @create 2024/5/2 19:40
+ * @ClassName NettyRpcClient
+ * @Description Netty客户端
+ * @Author Tong
+ * @LastChangeDate 2024-12-02 11:03
+ * @Version v5.0
  */
 @Slf4j
 public class NettyRpcClient implements RpcClient {
@@ -43,6 +48,7 @@ public class NettyRpcClient implements RpcClient {
 
     @Override
     public RpcResponse sendRequest(RpcRequest request) {
+        Map<String,String> mdcContextMap = TraceContext.getCopy();
         //从注册中心获取host,post
         if (address == null) {
             log.error("服务发现失败，返回的地址为 null");
@@ -54,6 +60,8 @@ public class NettyRpcClient implements RpcClient {
         try {
             ChannelFuture channelFuture  = bootstrap.connect(host, port).sync();
             Channel channel = channelFuture.channel();
+            // 将当前Trace上下文保存到Channel属性
+            channel.attr(MDCChannelHandler.TRACE_CONTEXT_KEY).set(mdcContextMap);
             // 发送数据
             channel.writeAndFlush(request);
             // sync()堵塞获取结果
@@ -64,7 +72,6 @@ public class NettyRpcClient implements RpcClient {
             // 其它场景也可以选择添加监听器的方式来异步获取结果 channelFuture.addListener...
             AttributeKey<RpcResponse> key = AttributeKey.valueOf("RPCResponse");
             RpcResponse response = channel.attr(key).get();
-
             if (response == null) {
                 log.error("服务响应为空，可能是请求失败或超时");
                 return RpcResponse.fail("服务响应为空");

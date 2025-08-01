@@ -2,9 +2,10 @@ package com.heima.server.netty;
 
 import com.heima.server.provider.ServiceProvider;
 import com.heima.server.ratelimit.RateLimit;
+import com.heima.trace.interceptor.ServerTraceInterceptor;
+import common.message.RequestType;
 import common.message.RpcRequest;
 import common.message.RpcResponse;
-import io.netty.channel.ChannelFutureListener;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.SimpleChannelInboundHandler;
 import lombok.AllArgsConstructor;
@@ -33,8 +34,23 @@ public class NettyRpcServerHandler extends SimpleChannelInboundHandler<RpcReques
             log.error("接收到非法请求，RpcRequest 为空");
             return;
         }
-        RpcResponse response = getResponse(request);
-        ctx.writeAndFlush(response).addListener(ChannelFutureListener.CLOSE);
+        if(request.getType() == RequestType.HEARTBEAT){
+            log.info("接收到来自客户端的心跳包");
+            return;
+        }
+        if(request.getType() == RequestType.NORMAL) {
+            // 在接受客户端请求时的入口获取数据，返回时上报
+            // trace记录
+            ServerTraceInterceptor.beforeHandle();
+
+            RpcResponse response = getResponse(request);
+            //ctx.writeAndFlush(response).addListener(ChannelFutureListener.CLOSE);
+
+            // trace上报
+            ServerTraceInterceptor.afterHandle(request.getMethodName());
+
+            ctx.writeAndFlush(response);
+        }
     }
 
     @Override
